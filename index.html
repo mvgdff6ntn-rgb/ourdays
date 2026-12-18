@@ -29,6 +29,24 @@ header{position:sticky;top:0;padding-top:max(22px,env(safe-area-inset-top))!impo
 header h1{margin:0;font-size:34px;line-height:1.05;font-weight:900;letter-spacing:-.03em}
 .sub{margin-top:6px;color:var(--mut);font-size:14px;font-weight:500}
 .brand{flex:1}
+.roomb{display:flex;align-items:center;gap:6px;padding:0;text-align:start;max-width:100%}
+.roomb h1{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.roomb svg{flex:none;color:var(--mut)}
+.rsheet h2{margin:0 0 14px;font-size:24px;font-weight:800}
+.rsheet h3{margin:26px 0 10px;font-size:16px;font-weight:700}
+.rlist{display:grid;gap:8px}
+.rlist button{display:flex;align-items:center;justify-content:space-between;gap:10px;height:58px;padding:0 18px;border-radius:18px;background:var(--soft);font-size:17px;font-weight:700;text-align:start}
+.rlist button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rlist button.on{background:var(--acc);color:#fff}
+.rlist small{font-size:13px;font-weight:600;opacity:.75;flex:none}
+.rbox{display:grid;gap:10px;background:var(--soft);border-radius:22px;padding:16px}
+.rbox input{height:50px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);padding:0 14px;font-size:16px;width:100%}
+.rsheet .rbox .btn{height:50px;font-size:16px;margin:0;width:auto;flex:none;padding:0 18px}
+.rsheet #nrbtn{width:100%}
+.rrow{display:flex;gap:8px}.rrow input{flex:1}
+.invite{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:15px;color:var(--mut)}
+.invite b{font-size:22px;color:var(--ink);letter-spacing:.06em}
+.leave{color:#e0565b;font-weight:600;height:44px;margin-top:6px}
 .faces{display:flex;align-items:center;gap:10px}
 .av{position:relative;width:44px;height:44px;border-radius:50%;background:var(--soft);display:grid;place-items:center;font-weight:800;color:var(--acc2);flex:none;overflow:hidden;border:2px solid var(--card);box-shadow:0 2px 8px #0002}
 .av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -159,7 +177,7 @@ nav.tabs button.on{color:var(--acc2)}
 <div class="app" id="app" hidden>
   <header>
     <div class="brand">
-      <h1>Our Days</h1>
+      <button class="roomb" id="roomb" type="button" aria-label="일기장 바꾸기"><h1 id="rname">Our Days</h1><svg id="rchev" hidden width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
     </div>
     <div class="faces" id="faces"></div>
   </header>
@@ -219,11 +237,32 @@ nav.tabs button.on{color:var(--acc2)}
     <button class="cancel" type="button" id="cancel">닫기</button>
   </form>
 </div>
+<div class="scrim" id="roomw">
+  <div class="sheet rsheet">
+    <h2>내 일기장</h2>
+    <div class="rlist" id="rlist"></div>
+    <h3>지금 일기장</h3>
+    <div class="rbox">
+      <div class="invite">친구 초대 코드 <b id="rcode"></b></div>
+      <form class="rrow" id="renamef"><input id="rnm" maxlength="30" placeholder="일기장 이름" aria-label="일기장 이름"><button class="btn" id="rnmbtn">이름 바꾸기</button></form>
+      <button class="leave" type="button" id="leave">이 일기장 나가기</button>
+    </div>
+    <h3>새 일기장 만들기</h3>
+    <form class="rbox" id="newroomf">
+      <input id="nrname" maxlength="30" placeholder="이름 (예: 유림이랑)" aria-label="새 일기장 이름">
+      <input id="nrcode" maxlength="30" autocomplete="off" placeholder="입장 코드 (4글자 이상)" aria-label="새 일기장 입장 코드">
+      <button class="btn" id="nrbtn">만들기</button>
+    </form>
+    <h3>코드로 다른 일기장 들어가기</h3>
+    <form class="rbox rrow" id="joinroomf" style="display:flex"><input id="jrcode" autocomplete="off" placeholder="입장 코드" aria-label="다른 일기장 입장 코드"><button class="btn" id="jrbtn">들어가기</button></form>
+    <button class="cancel" type="button" id="rclose">닫기</button>
+  </div>
+</div>
 <div class="scrim" id="confw" style="align-items:center"><div class="dlg"><p id="confq"></p><div class="btns"><button class="ghost" id="confno">취소</button><button class="btn" id="confyes" style="height:44px;font-size:15px">삭제</button></div></div></div>
 <div class="toast" id="toast"></div>
 
 <script src="config.js?v=6"></script>
 <script src="supabase.js"></script>
-<script src="app.js?v=6"></script>
+<script src="app.js?v=7"></script>
 </body>
 </html>

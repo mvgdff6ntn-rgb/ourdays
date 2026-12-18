@@ -8,7 +8,7 @@ const dot=s=>s.replace(/-/g,". ");
 const today=ymd(new Date());
 const CFG=window.OURDAYS_CONFIG||{};
 
-const S={view:"home",sel:today,ym:today.slice(0,7),posts:[],comments:[],members:{},me:null,urls:{},
+const S={rooms:[],room:null,roomMembers:null,legacy:false,view:"home",sel:today,ym:today.slice(0,7),posts:[],comments:[],members:{},me:null,urls:{},
   cat:"일기",editId:null,img:"",newBlob:null,newUrl:"",busy:false,loaded:false};
 let sb=null;
 
@@ -39,10 +39,32 @@ function avHTML(uid,cls=""){
 }
 
 /* ---------- render ---------- */
-function render(){renderFaces();renderCal();renderFeed();renderAlbum();renderMe()}
+function render(){renderRoom();renderFaces();renderCal();renderFeed();renderAlbum();renderMe()}
+
+const curRoom=()=>S.rooms.find(r=>r.id===S.room);
+function renderRoom(){
+  const r=curRoom();
+  $("rname").textContent=r?r.name:"Our Days";
+  $("rchev").toggleAttribute("hidden",S.legacy);
+  document.title=r?r.name+" · Our Days":"Our Days";
+}
+function renderRoomSheet(){
+  const r=curRoom();
+  $("rlist").innerHTML=S.rooms.map(x=>`<button type="button" data-room="${esc(x.id)}" class="${x.id===S.room?"on":""}"><span>${esc(x.name)}</span>${x.id===S.room?"<small>보는 중</small>":""}</button>`).join("");
+  $("rcode").textContent=r?.code||"";
+  if(document.activeElement!==$("rnm"))$("rnm").value=r?.name||"";
+}
+function openRooms(){if(S.legacy)return;renderRoomSheet();$("roomw").classList.add("open")}
+function closeRooms(){$("roomw").classList.remove("open")}
+function switchRoom(id){
+  if(id===S.room)return closeRooms();
+  S.room=id;try{localStorage.setItem("ourdays.room",id)}catch(e){}
+  S.posts=[];S.roomMembers=[];S.loaded=false;render();closeRooms();loadAll();
+}
 
 function renderFaces(){
-  const others=Object.keys(S.members).filter(i=>i!==S.me).slice(0,4);
+  const pool=S.roomMembers||Object.keys(S.members);
+  const others=pool.filter(i=>i!==S.me&&S.members[i]).slice(0,4);
   $("faces").innerHTML=others.map(i=>avHTML(i)).join("")+(S.me?`<button aria-label="내 정보" data-go="me" style="padding:0">${avHTML(S.me,"me")}</button>`:"");
 }
 
@@ -105,12 +127,31 @@ function setView(v){
 }
 
 /* ---------- data ---------- */
+async function loadRooms(){
+  const rr=await sb.from("rooms").select("id,name,code,created_at").order("created_at");
+  if(rr.error){S.legacy=true;S.rooms=[];return true}
+  S.legacy=false;S.rooms=rr.data;
+  if(!S.rooms.length)return false;
+  if(!S.rooms.some(r=>r.id===S.room)){
+    let saved=null;try{saved=localStorage.getItem("ourdays.room")}catch(e){}
+    S.room=S.rooms.some(r=>r.id===saved)?saved:S.rooms[0].id;
+  }
+  if($("roomw").classList.contains("open"))renderRoomSheet();
+  return true;
+}
 async function loadAll(){
+  if(!(await loadRooms())){showGate("들어가 있는 일기장이 없어요. 입장 코드를 넣어주세요.");return}
+  const room=S.room;
+  let pq=sb.from("posts").select("*").order("created_at",{ascending:false}).limit(2000);
+  if(!S.legacy)pq=pq.eq("room_id",room);
+  const rm=S.legacy?{data:null}:await sb.from("room_members").select("uid").eq("room_id",room);
+  S.roomMembers=rm.data?rm.data.map(x=>x.uid):null;
   const [p,c,m]=await Promise.all([
-    sb.from("posts").select("*").order("created_at",{ascending:false}).limit(2000),
+    pq,
     sb.from("comments").select("*").order("created_at",{ascending:true}).limit(5000),
     sb.from("members").select("*")
   ]);
+  if(room!==S.room)return;
   if(p.error||c.error||m.error){const er=p.error||c.error||m.error;banner("기록을 불러오지 못했어요. ("+(er.code||"")+" "+(er.message||"")+")");S.loaded=true;render();return}
   S.posts=p.data.map(r=>({id:r.id,uid:r.author,cat:r.cat,text:r.body,img:r.img,day:r.day,at:Date.parse(r.created_at),edited:r.edited_at}));
   S.comments=c.data.map(r=>({id:r.id,post:r.post_id,uid:r.author,text:r.body,at:Date.parse(r.created_at)}));
@@ -163,6 +204,7 @@ async function submit(e){
     let img=S.img;
     if(S.newBlob)img=await upload(S.newBlob);
     const row={cat:S.cat,body:text,img:img||"",day};
+    if(!S.legacy&&!old)row.room_id=S.room;
     const r=old?await sb.from("posts").update({...row,edited_at:new Date().toISOString()}).eq("id",old.id)
                :await sb.from("posts").insert(row);
     if(r.error)throw r.error;
@@ -182,6 +224,7 @@ function ask(q,fn,yes="삭제"){$("confq").textContent=q;$("confyes").textConten
 document.addEventListener("click",e=>{
   document.querySelectorAll("details.more[open]").forEach(d=>{if(!d.contains(e.target)||e.target.closest(".menu"))d.open=false});
   const t=e.target.closest("button,[data-go]");if(!t)return;
+  if(t.dataset.room){switchRoom(t.dataset.room);return}
   if(t.dataset.day){S.sel=t.dataset.day;renderCal();renderFeed();return}
   if(t.dataset.v){setView(t.dataset.v);return}
   if(t.dataset.go){setView(t.dataset.go);return}
@@ -201,7 +244,7 @@ $("form").addEventListener("submit",submit);
 $("file").addEventListener("change",async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;try{S.newBlob=await shrink(f)}catch(err){return toast("이 사진은 열 수 없어요")}if(S.newUrl)URL.revokeObjectURL(S.newUrl);S.newUrl=URL.createObjectURL(S.newBlob);renderDrop()});
 $("confno").onclick=()=>$("confw").classList.remove("open");
 $("confyes").onclick=()=>{$("confw").classList.remove("open");confirmFn?.();confirmFn=null};
-addEventListener("keydown",e=>{if(e.key==="Escape"){$("confw").classList.remove("open");if($("sheetw").classList.contains("open"))closeSheet()}});
+addEventListener("keydown",e=>{if(e.key==="Escape"){closeRooms();$("confw").classList.remove("open");if($("sheetw").classList.contains("open"))closeSheet()}});
 $("feed").addEventListener("submit",async e=>{
   e.preventDefault();const f=e.target.closest(".cmf");if(!f)return;
   const inp=f.querySelector("input"),text=inp.value.trim();if(!text)return;
@@ -224,6 +267,44 @@ $("avfile").addEventListener("change",async e=>{
 });
 addEventListener("hashchange",()=>setView(["album","me"].includes(location.hash.slice(1))?location.hash.slice(1):"home"));
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&S.me&&S.loaded)reload()});
+
+/* ---------- rooms ---------- */
+$("roomb").onclick=openRooms;
+$("rclose").onclick=closeRooms;
+$("roomw").addEventListener("click",e=>{if(e.target===$("roomw"))closeRooms()});
+$("renamef").addEventListener("submit",async e=>{
+  e.preventDefault();const v=$("rnm").value.trim();if(!v)return toast("이름을 넣어주세요");
+  const {error}=await sb.rpc("rename_room",{p_room:S.room,p_name:v});
+  if(error)return toast("이름을 바꾸지 못했어요");
+  $("rnm").blur();toast("이름을 바꿨어요");await loadRooms();renderRoom();renderRoomSheet();
+});
+$("newroomf").addEventListener("submit",async e=>{
+  e.preventDefault();const name=$("nrname").value.trim(),code=$("nrcode").value.trim();
+  if(!name)return toast("일기장 이름을 넣어주세요");
+  if(code.length<4)return toast("입장 코드는 4글자 이상으로 해주세요");
+  $("nrbtn").disabled=true;
+  const {data,error}=await sb.rpc("create_room",{p_name:name,p_code:code});
+  $("nrbtn").disabled=false;
+  if(error)return toast(/code taken/.test(error.message)?"이미 쓰고 있는 코드예요. 다른 코드로 해주세요":"만들지 못했어요");
+  $("nrname").value="";$("nrcode").value="";toast(`'${name}' 일기장을 만들었어요! 친구에게 코드를 알려주세요`);
+  await loadRooms();switchRoom(data);
+});
+$("joinroomf").addEventListener("submit",async e=>{
+  e.preventDefault();const code=$("jrcode").value.trim();if(!code)return;
+  $("jrbtn").disabled=true;
+  const {data,error}=await sb.rpc("join_room",{p_code:code,p_nick:S.members[S.me]?.nick||""});
+  $("jrbtn").disabled=false;
+  if(error)return toast(/wrong code/.test(error.message)?"코드가 맞지 않아요":"들어가지 못했어요");
+  $("jrcode").value="";toast("일기장에 들어갔어요!");await loadRooms();switchRoom(data);
+});
+$("leave").onclick=()=>{
+  const r=curRoom();if(!r)return;
+  ask(`'${r.name}' 일기장에서 나갈까요? 내가 쓴 글은 남아 있어요.`,async()=>{
+    const {error}=await sb.rpc("leave_room",{p_room:r.id});
+    if(error)return toast("나가지 못했어요");
+    S.room=null;closeRooms();toast("일기장에서 나갔어요");loadAll();
+  },"나가기");
+};
 
 /* ---------- link devices ---------- */
 $("mklink").onclick=async()=>{
@@ -253,7 +334,8 @@ $("joinf").addEventListener("submit",async e=>{
   $("jbtn").disabled=true;$("jerr").textContent="";
   try{
     if(!S.me){const {data,error}=await sb.auth.signInAnonymously();if(error)throw error;S.me=data.user.id}
-    const {error}=await sb.rpc("join_room",{p_code:code,p_nick:nick});
+    const {data,error}=await sb.rpc("join_room",{p_code:code,p_nick:nick});
+    if(!error&&typeof data==="string"){S.room=data;try{localStorage.setItem("ourdays.room",data)}catch(e){}}
     if(error){$("jerr").textContent=/wrong code/.test(error.message)?"코드가 맞지 않아요":"들어가지 못했어요. 잠시 후 다시 시도해 주세요";return}
     startApp();
   }catch(err){$("jerr").textContent="연결하지 못했어요. 인터넷 연결을 확인해 주세요"}
@@ -265,7 +347,7 @@ function startApp(){
   $("gate").hidden=true;$("app").hidden=false;
   setView(["album","me"].includes(location.hash.slice(1))?location.hash.slice(1):"home");
   render();loadAll();
-  sb.channel("ourdays").on("postgres_changes",{event:"*",schema:"public"},reload).subscribe();
+  if(!startApp.sub){startApp.sub=1;sb.channel("ourdays").on("postgres_changes",{event:"*",schema:"public"},reload).subscribe()}
 }
 
 /* ---------- boot ---------- */
