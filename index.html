@@ -136,7 +136,7 @@ nav.tabs button.on{color:var(--acc2)}
 .toast{position:fixed;left:50%;bottom:200px;transform:translateX(-50%);background:var(--fab);color:var(--fabi);padding:12px 20px;border-radius:16px;font-weight:700;font-size:15px;z-index:30;display:none;max-width:90vw;text-align:center}
 [hidden]{display:none!important}
 .gate{min-height:100vh;display:flex;flex-direction:column;justify-content:center;gap:14px;padding:40px 28px;max-width:440px;margin:0 auto}
-.gate h1{margin:0;font-size:44px;line-height:1.05;font-weight:900;letter-spacing:-.03em}
+.gate h1{margin:0 0 8px;font-size:44px;line-height:1.05;font-weight:900;letter-spacing:-.03em}
 .gate p{margin:0 0 10px;color:var(--mut)}
 .gate input{height:56px;border-radius:18px;border:1.5px solid var(--line);background:var(--soft);padding:0 18px;font-size:16px;width:100%}
 .gate .btn{width:100%;margin-top:6px}
@@ -147,7 +147,6 @@ nav.tabs button.on{color:var(--acc2)}
 <body>
 <section class="gate" id="gate" hidden>
   <h1>Our Days</h1>
-  <div class="sub" style="margin:0 0 12px">우리끼리 쓰는 일기장</div>
   <p id="gatemsg">친구들과 정한 입장 코드를 넣어주세요.</p>
   <form id="joinf">
     <input id="jcode" type="password" autocomplete="off" placeholder="입장 코드" aria-label="입장 코드" style="margin-bottom:10px">
@@ -161,7 +160,6 @@ nav.tabs button.on{color:var(--acc2)}
   <header>
     <div class="brand">
       <h1>Our Days</h1>
-      <div class="sub">우리끼리 쓰는 일기장</div>
     </div>
     <div class="faces" id="faces"></div>
   </header>
