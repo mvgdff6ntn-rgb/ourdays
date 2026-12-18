@@ -101,6 +101,16 @@ nav.tabs button.on{color:var(--acc2)}
 .bar div{height:14px;border-radius:9px;background:var(--soft);overflow:hidden}
 .bar div i{display:block;height:100%;border-radius:9px}
 .bar span{text-align:end;color:var(--mut)}
+.link{display:grid;gap:10px;background:var(--soft);border-radius:24px;padding:20px}
+.link p{margin:0;color:var(--mut);font-size:15px}
+.link b{font-size:15px;margin-top:6px}
+.link small{color:var(--mut);font-size:13px}
+.link .ghost{background:var(--card);justify-self:start}
+.code{font-size:34px;font-weight:800;letter-spacing:.2em;color:var(--acc2);background:var(--card);border-radius:16px;padding:10px 18px;justify-self:start}
+.lrow{display:flex;gap:8px}
+.lrow input{flex:1;height:52px;border-radius:16px;border:1.5px solid var(--line);background:var(--card);padding:0 16px;font-size:18px;letter-spacing:.15em;text-transform:uppercase}
+.lrow input:placeholder-shown{letter-spacing:0;font-size:16px}
+.lrow .btn{height:52px;padding:0 20px}
 .note{font-size:13px;color:var(--mut);text-align:center;margin:18px 0 0}
 .banner{margin:0 0 16px;padding:12px 16px;border-radius:18px;background:light-dark(#fff4e5,#3a2a12);font-size:14px;display:none}
 .scrim{position:fixed;inset:0;background:#141a2e88;z-index:20;display:none;align-items:flex-end;justify-content:center}
@@ -179,7 +189,17 @@ nav.tabs button.on{color:var(--acc2)}
       </div>
       <div class="ttl" style="font-size:22px">나의 기록</div>
       <div class="stats" id="stats"></div>
-      <p class="note">입장 코드를 아는 친구만 들어올 수 있어요. 친구에게 이 주소와 코드를 알려주세요.<br>브라우저 데이터를 지우면 코드를 다시 넣어야 하고, 예전 글은 수정할 수 없게 돼요.</p>
+      <div class="ttl" style="font-size:22px;margin-top:34px">다른 기기와 계정 합치기</div>
+      <div class="link">
+        <p>사파리와 홈 화면 앱처럼 다른 곳에서 따로 들어갔다면, 하나로 합칠 수 있어요.</p>
+        <b>① 예전 기기(또는 사파리)에서</b>
+        <button class="ghost" id="mklink" type="button">연결 코드 만들기</button>
+        <div class="code" id="linkcode" hidden></div>
+        <b>② 계속 쓸 기기(홈 화면 앱)에서</b>
+        <form id="uselink" class="lrow"><input id="lcode" maxlength="6" autocomplete="off" autocapitalize="characters" placeholder="연결 코드 6자리" aria-label="연결 코드"><button class="btn" id="lbtn">합치기</button></form>
+        <small>합치면 예전 기기의 글, 댓글, 닉네임, 프로필 사진이 이 기기로 옮겨오고, 예전 기기는 다시 입장해야 해요.</small>
+      </div>
+      <p class="note">입장 코드를 아는 친구만 들어올 수 있어요. 친구에게 이 주소와 코드를 알려주세요.</p>
     </section>
   </main>
   <button class="fab" id="fab" aria-label="새 기록 쓰기">+</button>

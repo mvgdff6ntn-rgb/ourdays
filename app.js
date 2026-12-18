@@ -176,7 +176,7 @@ async function submit(e){
 }
 
 let confirmFn=null;
-function ask(q,fn){$("confq").textContent=q;confirmFn=fn;$("confw").classList.add("open")}
+function ask(q,fn,yes="삭제"){$("confq").textContent=q;$("confyes").textContent=yes;confirmFn=fn;$("confw").classList.add("open")}
 
 /* ---------- events ---------- */
 document.addEventListener("click",e=>{
@@ -224,6 +224,25 @@ $("avfile").addEventListener("change",async e=>{
 });
 addEventListener("hashchange",()=>setView(["album","me"].includes(location.hash.slice(1))?location.hash.slice(1):"home"));
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&S.me&&S.loaded)reload()});
+
+/* ---------- link devices ---------- */
+$("mklink").onclick=async()=>{
+  const {data,error}=await sb.rpc("make_link_code");
+  if(error)return toast("코드를 만들지 못했어요");
+  const el=$("linkcode");el.textContent=data;el.hidden=false;toast("10분 안에 다른 기기에서 넣어주세요");
+};
+$("uselink").addEventListener("submit",e=>{
+  e.preventDefault();
+  const code=$("lcode").value.trim().toUpperCase();
+  if(code.length!==6)return toast("코드 6자리를 넣어주세요");
+  ask("예전 기기의 기록을 이 기기로 합칠까요?",async()=>{
+    $("lbtn").disabled=true;
+    const {error}=await sb.rpc("use_link_code",{p_code:code});
+    $("lbtn").disabled=false;
+    if(error)return toast(/bad code/.test(error.message)?"코드가 맞지 않거나 시간이 지났어요":/same device/.test(error.message)?"같은 기기에서 만든 코드예요":"합치지 못했어요");
+    $("lcode").value="";delete $("nick").dataset.dirty;toast("계정을 합쳤어요!");loadAll();
+  },"합치기");
+});
 
 /* ---------- join ---------- */
 $("joinf").addEventListener("submit",async e=>{
