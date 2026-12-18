@@ -228,7 +228,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&S.me&&S.l
 /* ---------- link devices ---------- */
 $("mklink").onclick=async()=>{
   const {data,error}=await sb.rpc("make_link_code");
-  if(error)return toast("코드를 만들지 못했어요");
+  if(error)return toast(/make_link_code|function/i.test(error.message)?"Supabase에 연결 코드 SQL을 먼저 실행해 주세요":"코드를 만들지 못했어요 ("+(error.message||"")+")");
   const el=$("linkcode");el.textContent=data;el.hidden=false;toast("10분 안에 다른 기기에서 넣어주세요");
 };
 $("uselink").addEventListener("submit",e=>{
@@ -239,6 +239,7 @@ $("uselink").addEventListener("submit",e=>{
     $("lbtn").disabled=true;
     const {error}=await sb.rpc("use_link_code",{p_code:code});
     $("lbtn").disabled=false;
+    if(error&&/use_link_code|function/i.test(error.message))return toast("Supabase에 연결 코드 SQL을 먼저 실행해 주세요");
     if(error)return toast(/bad code/.test(error.message)?"코드가 맞지 않거나 시간이 지났어요":/same device/.test(error.message)?"같은 기기에서 만든 코드예요":"합치지 못했어요");
     $("lcode").value="";delete $("nick").dataset.dirty;toast("계정을 합쳤어요!");loadAll();
   },"합치기");
