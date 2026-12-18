@@ -111,7 +111,7 @@ async function loadAll(){
     sb.from("comments").select("*").order("created_at",{ascending:true}).limit(5000),
     sb.from("members").select("*")
   ]);
-  if(p.error||c.error||m.error){banner("기록을 불러오지 못했어요. 잠시 후 다시 열어주세요.");S.loaded=true;render();return}
+  if(p.error||c.error||m.error){const er=p.error||c.error||m.error;banner("기록을 불러오지 못했어요. ("+(er.code||"")+" "+(er.message||"")+")");S.loaded=true;render();return}
   S.posts=p.data.map(r=>({id:r.id,uid:r.author,cat:r.cat,text:r.body,img:r.img,day:r.day,at:Date.parse(r.created_at),edited:r.edited_at}));
   S.comments=c.data.map(r=>({id:r.id,post:r.post_id,uid:r.author,text:r.body,at:Date.parse(r.created_at)}));
   S.members={};m.data.forEach(r=>S.members[r.id]={nick:r.nick,img:r.img});

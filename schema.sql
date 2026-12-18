@@ -60,6 +60,11 @@ revoke execute on function public.join_room(text, text) from public, anon;
 grant execute on function public.join_room(text, text) to authenticated;
 grant execute on function public.is_member() to authenticated;
 
+-- 테이블 사용 권한 (새 프로젝트는 자동으로 안 주어질 수 있어요)
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on public.posts, public.comments to authenticated;
+grant select, update on public.members to authenticated;
+
 -- 4) 접근 규칙: 멤버만 읽고, 자기 것만 고치고 지움
 alter table public.members enable row level security;
 alter table public.posts enable row level security;
