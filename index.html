@@ -245,13 +245,14 @@ nav.tabs button.on{color:var(--acc2)}
     <h3>지금 일기장</h3>
     <div class="rbox">
       <div class="invite">친구 초대 코드 <b id="rcode"></b></div>
-      <form class="rrow" id="renamef"><input id="rnm" maxlength="30" aria-label="나한테 보일 일기장 이름"><button class="btn" id="rnmbtn">이름 바꾸기</button></form>
-      <small class="hint">이름은 나한테만 보여요. 비워두면 같이 쓰는 친구 이름으로 보여요.</small>
+      <form class="rrow" id="renamef"><input id="rnm" maxlength="30" placeholder="일기장 이름" aria-label="일기장 이름"><button class="btn" id="rnmbtn">이름 바꾸기</button></form>
+      <small class="hint">이름을 바꾸면 같이 쓰는 친구들한테도 똑같이 보여요.</small>
       <button class="leave" type="button" id="leave">이 일기장 나가기</button>
     </div>
     <h3>새 일기장 만들기</h3>
     <form class="rbox" id="newroomf">
-            <input id="nrcode" maxlength="30" autocomplete="off" placeholder="입장 코드 (4글자 이상)" aria-label="새 일기장 입장 코드">
+            <input id="nrname" maxlength="30" placeholder="일기장 이름" aria-label="새 일기장 이름">
+      <input id="nrcode" maxlength="30" autocomplete="off" placeholder="입장 코드 (4글자 이상)" aria-label="새 일기장 입장 코드">
       <button class="btn" id="nrbtn">만들기</button>
     </form>
     <h3>코드로 다른 일기장 들어가기</h3>
@@ -264,6 +265,6 @@ nav.tabs button.on{color:var(--acc2)}
 
 <script src="config.js?v=6"></script>
 <script src="supabase.js"></script>
-<script src="app.js?v=8"></script>
+<script src="app.js?v=9"></script>
 </body>
 </html>

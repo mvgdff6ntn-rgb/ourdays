@@ -42,13 +42,7 @@ function avHTML(uid,cls=""){
 function render(){renderRoom();renderFaces();renderCal();renderFeed();renderAlbum();renderMe()}
 
 const curRoom=()=>S.rooms.find(r=>r.id===S.room);
-function roomLabel(r){
-  if(!r)return "Our Days";
-  if(r.label)return r.label;
-  const others=(r.uids||[]).filter(u=>u!==S.me).map(u=>S.members[u]?.nick).filter(Boolean);
-  if(others.length)return others.length>3?others.slice(0,3).join(" · ")+` 외 ${others.length-3}명`:others.join(" · ");
-  return r.name;
-}
+const roomLabel=r=>r?r.name:"Our Days";
 function renderRoom(){
   const r=curRoom();
   $("rname").textContent=roomLabel(r);
@@ -59,8 +53,7 @@ function renderRoomSheet(){
   const r=curRoom();
   $("rlist").innerHTML=S.rooms.map(x=>`<button type="button" data-room="${esc(x.id)}" class="${x.id===S.room?"on":""}"><span>${esc(roomLabel(x))}</span>${x.id===S.room?"<small>보는 중</small>":""}</button>`).join("");
   $("rcode").textContent=r?.code||"";
-  if(document.activeElement!==$("rnm"))$("rnm").value=r?.label||"";
-  $("rnm").placeholder=roomLabel({...r,label:""});
+  if(document.activeElement!==$("rnm"))$("rnm").value=r?.name||"";
 }
 function openRooms(){if(S.legacy)return;renderRoomSheet();$("roomw").classList.add("open")}
 function closeRooms(){$("roomw").classList.remove("open")}
@@ -139,9 +132,9 @@ async function loadRooms(){
   const rr=await sb.from("rooms").select("id,name,code,created_at").order("created_at");
   if(rr.error){S.legacy=true;S.rooms=[];return true}
   S.legacy=false;
-  const rm=await sb.from("room_members").select("room_id,uid,label");
+  const rm=await sb.from("room_members").select("room_id,uid");
   const rows=rm.data||[];
-  S.rooms=rr.data.map(r=>({...r,uids:rows.filter(x=>x.room_id===r.id).map(x=>x.uid),label:(rows.find(x=>x.room_id===r.id&&x.uid===S.me)?.label)||""}));
+  S.rooms=rr.data.map(r=>({...r,uids:rows.filter(x=>x.room_id===r.id).map(x=>x.uid)}));
   if(!S.rooms.length)return false;
   if(!S.rooms.some(r=>r.id===S.room)){
     let saved=null;try{saved=localStorage.getItem("ourdays.room")}catch(e){}
@@ -283,19 +276,20 @@ $("roomb").onclick=openRooms;
 $("rclose").onclick=closeRooms;
 $("roomw").addEventListener("click",e=>{if(e.target===$("roomw"))closeRooms()});
 $("renamef").addEventListener("submit",async e=>{
-  e.preventDefault();const v=$("rnm").value.trim();
-  const {error}=await sb.rpc("set_room_label",{p_room:S.room,p_label:v});
+  e.preventDefault();const v=$("rnm").value.trim();if(!v)return toast("이름을 넣어주세요");
+  const {error}=await sb.rpc("rename_room",{p_room:S.room,p_name:v});
   if(error)return toast("이름을 바꾸지 못했어요");
-  $("rnm").blur();toast(v?"이름을 바꿨어요 (나한테만 보여요)":"친구 이름으로 보이게 했어요");await loadRooms();renderRoom();renderRoomSheet();
+  $("rnm").blur();toast("이름을 바꿨어요");await loadRooms();renderRoom();renderRoomSheet();
 });
 $("newroomf").addEventListener("submit",async e=>{
-  e.preventDefault();const name="",code=$("nrcode").value.trim();
+  e.preventDefault();const name=$("nrname").value.trim(),code=$("nrcode").value.trim();
+  if(!name)return toast("일기장 이름을 넣어주세요");
   if(code.length<4)return toast("입장 코드는 4글자 이상으로 해주세요");
   $("nrbtn").disabled=true;
   const {data,error}=await sb.rpc("create_room",{p_name:name,p_code:code});
   $("nrbtn").disabled=false;
   if(error)return toast(/code taken/.test(error.message)?"이미 쓰고 있는 코드예요. 다른 코드로 해주세요":"만들지 못했어요");
-  $("nrcode").value="";toast("새 일기장을 만들었어요! 친구에게 코드를 알려주세요");
+  $("nrname").value="";$("nrcode").value="";toast("새 일기장을 만들었어요! 친구에게 코드를 알려주세요");
   await loadRooms();switchRoom(data);
 });
 $("joinroomf").addEventListener("submit",async e=>{
