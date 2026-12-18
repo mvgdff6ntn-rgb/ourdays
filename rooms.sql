@@ -4,7 +4,7 @@
 -- 1) 일기장과 일기장 멤버
 create table if not exists public.rooms (
   id uuid primary key default gen_random_uuid(),
-  name text not null default '우리 일기장' check (length(name) between 1 and 30),
+  name text not null default '' check (length(name) <= 30),
   code text not null unique check (length(code) >= 4),
   created_at timestamptz not null default now()
 );
@@ -20,7 +20,7 @@ alter table public.room_members enable row level security;
 
 -- 2) 지금까지의 일기장을 첫 번째 일기장으로 옮기기
 insert into public.rooms (name, code)
-select '우리 일기장', code from public.room
+select '', code from public.room
 where not exists (select 1 from public.rooms);
 
 insert into public.room_members (room_id, uid)
@@ -70,7 +70,7 @@ begin
   if not public.is_member() then raise exception 'not member'; end if;
   if length(trim(p_code)) < 4 then raise exception 'short code'; end if;
   if exists (select 1 from public.rooms where code = trim(p_code)) then raise exception 'code taken'; end if;
-  insert into public.rooms (name, code) values (coalesce(nullif(left(trim(p_name), 30), ''), '새 일기장'), trim(p_code)) returning id into r;
+  insert into public.rooms (name, code) values (left(trim(coalesce(p_name, '')), 30), trim(p_code)) returning id into r;
   insert into public.room_members (room_id, uid) values (r, auth.uid());
   return r;
 end $$;

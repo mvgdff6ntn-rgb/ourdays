@@ -42,10 +42,11 @@ function avHTML(uid,cls=""){
 function render(){renderRoom();renderFaces();renderCal();renderFeed();renderAlbum();renderMe()}
 
 const curRoom=()=>S.rooms.find(r=>r.id===S.room);
-const roomLabel=r=>r?r.name:"Our Days";
+const roomLabel=r=>r?(r.name||"이름 정하기"):"Our Days";
 function renderRoom(){
   const r=curRoom();
   $("rname").textContent=roomLabel(r);
+  $("rname").classList.toggle("noname",!!r&&!r.name);
   $("rchev").toggleAttribute("hidden",S.legacy);
   document.title=r?roomLabel(r)+" · Our Days":"Our Days";
 }
