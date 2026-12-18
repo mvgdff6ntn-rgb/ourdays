@@ -17,6 +17,8 @@ create table if not exists public.room_members (
   primary key (room_id, uid)
 );
 alter table public.room_members enable row level security;
+-- 일기장 이름은 사람마다 따로 (비워두면 같이 쓰는 친구 이름으로 보여요)
+alter table public.room_members add column if not exists label text not null default '';
 
 -- 2) 지금까지의 일기장을 첫 번째 일기장으로 옮기기
 insert into public.rooms (name, code)
@@ -70,7 +72,7 @@ begin
   if not public.is_member() then raise exception 'not member'; end if;
   if length(trim(p_code)) < 4 then raise exception 'short code'; end if;
   if exists (select 1 from public.rooms where code = trim(p_code)) then raise exception 'code taken'; end if;
-  insert into public.rooms (name, code) values (left(trim(p_name), 30), trim(p_code)) returning id into r;
+  insert into public.rooms (name, code) values (coalesce(nullif(left(trim(p_name), 30), ''), '새 일기장'), trim(p_code)) returning id into r;
   insert into public.room_members (room_id, uid) values (r, auth.uid());
   return r;
 end $$;
@@ -81,6 +83,15 @@ begin
   if not public.in_room(p_room) then raise exception 'not in room'; end if;
   update public.rooms set name = left(trim(p_name), 30) where id = p_room;
 end $$;
+
+create or replace function public.set_room_label(p_room uuid, p_label text) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  update public.room_members set label = left(trim(coalesce(p_label, '')), 30)
+  where room_id = p_room and uid = auth.uid();
+end $$;
+revoke execute on function public.set_room_label(uuid, text) from public, anon;
+grant execute on function public.set_room_label(uuid, text) to authenticated;
 
 create or replace function public.leave_room(p_room uuid) returns void
 language plpgsql security definer set search_path = '' as $$
